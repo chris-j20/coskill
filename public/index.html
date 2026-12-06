@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+  <title>Coskill</title>
+  <link rel="icon" href="/coskill.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Coskill home">
+      <img class="brand-mark" src="/coskill.svg" width="32" height="32" alt="">
+      <span>Coskill</span>
+    </a>
+    <form class="search" role="search" id="search-form">
+      <svg aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+      <input id="search" type="search" aria-label="Search skills" placeholder="Search your skills…" autocomplete="off">
+      <kbd aria-hidden="true">/</kbd>
+    </form>
+    <div class="top-actions">
+      <button class="button" id="rescan" type="button" title="Rescan skill directories" aria-label="Rescan skill directories">
+        <svg aria-hidden="true"><use href="/icons.svg#refresh"></use></svg><span>Rescan</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="library" aria-labelledby="library-title">
+      <div class="library-head">
+        <div class="library-title-row">
+          <h2 id="library-title">Skill library</h2>
+          <span class="count" id="count" aria-live="polite"></span>
+        </div>
+        <div class="source-select">
+          <svg aria-hidden="true"><use href="/icons.svg#folder"></use></svg>
+          <select id="source" aria-label="Filter by source"><option value="">All sources</option></select>
+          <svg class="select-chevron" aria-hidden="true"><use href="/icons.svg#down"></use></svg>
+        </div>
+      </div>
+      <nav class="skill-nav" aria-label="Skills">
+        <ul id="skill-list"></ul>
+        <p id="list-status" class="list-status" role="status">Scanning for skills…</p>
+      </nav>
+      <div class="library-foot">
+        <button id="sources-button" type="button">
+          <svg aria-hidden="true"><use href="/icons.svg#folder"></use></svg>
+          <span id="sources-label">Skill directories</span>
+          <svg class="end-icon" aria-hidden="true"><use href="/icons.svg#chevron"></use></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="reader" id="reader" aria-label="Skill reader">
+      <div class="reader-grid" id="reader-grid" hidden>
+        <div class="reader-column">
+          <div class="reader-nav">
+            <button class="button back" id="back" type="button">
+              <svg aria-hidden="true"><use href="/icons.svg#back"></use></svg> Library
+            </button>
+            <nav class="breadcrumbs" id="breadcrumbs" aria-label="Document location"></nav>
+          </div>
+          <article aria-labelledby="document-title">
+            <header class="document-head">
+              <h1 id="document-title" tabindex="-1"></h1>
+              <p class="description" id="description" hidden></p>
+              <div class="document-tools">
+                <div class="view-mode" aria-label="View mode">
+                  <button id="preview" type="button" aria-pressed="true">Preview</button>
+                  <button id="raw" type="button" aria-pressed="false">Markdown</button>
+                </div>
+                <button class="button copy" id="copy" type="button">
+                  <svg aria-hidden="true"><use href="/icons.svg#copy"></use></svg><span>Copy Markdown</span>
+                </button>
+              </div>
+            </header>
+            <div id="markdown" class="markdown"></div>
+            <pre id="raw-content" class="raw-content" hidden><code></code></pre>
+          </article>
+        </div>
+        <aside class="context" aria-label="Document information">
+          <nav class="outline" id="outline" aria-labelledby="outline-label" hidden>
+            <h2 id="outline-label">On this page</h2>
+            <ul id="headings"></ul>
+          </nav>
+          <section class="file-source" aria-labelledby="file-source-label">
+            <h2 id="file-source-label">Source file</h2>
+            <button class="source-file-button" id="copy-path" type="button">
+              <svg aria-hidden="true"><use href="/icons.svg#file"></use></svg>
+              <span id="filename"></span>
+              <svg class="path-copy" aria-hidden="true"><use href="/icons.svg#copy"></use></svg>
+            </button>
+            <p id="file-path"></p>
+            <details id="aliases" hidden>
+              <summary id="alias-title"></summary>
+              <ul id="alias-list"></ul>
+            </details>
+          </section>
+        </aside>
+      </div>
+      <div class="reader-empty" id="reader-empty">
+        <svg aria-hidden="true"><use href="/icons.svg#book"></use></svg>
+        <h1 id="reader-status">Loading your library</h1>
+        <p id="reader-message"></p>
+      </div>
+    </main>
+  </div>
+
+  <dialog aria-labelledby="sources-title" id="sources">
+    <div class="dialog-head">
+      <h2 id="sources-title">Skill directories</h2>
+      <button class="button icon-button" id="close-sources" type="button" aria-label="Close skill directories">
+        <svg aria-hidden="true"><use href="/icons.svg#close"></use></svg>
+      </button>
+    </div>
+    <p id="sources-intro"></p>
+    <ul id="source-list"></ul>
+    <p id="scan-warnings" hidden></p>
+  </dialog>
+  <div class="toast" role="status" id="toast"></div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Coskill
+
+<img src="public/coskill.svg" width="64" height="64" alt="">
+
+Coskill is a read-only local library for agent skills and a candidate for Cosuite. It finds `SKILL.md` files, searches their names, descriptions and contents, and opens them in a Markdown reader with an outline and the original file path.
+
+## Run locally
+
+Requires Node.js 20 or later.
+
+```sh
+npm ci
+npm start
+```
+
+Open [Coskill](http://127.0.0.1:4175). The server listens on the loopback address. Press Ctrl+C in the terminal to stop it.
+
+## Choose where to look
+
+By default Coskill scans:
+
+- `~/.codex/skills` and `~/.codex/plugins/cache`, honoring `CODEX_HOME` if set
+- `~/.agents/skills` and `~/.claude/skills`
+- `skills`, `.agents/skills`, `.codex/skills` and `.claude/skills` in the current project
+
+For plugins, Coskill indexes the newest version with a skills directory in each cached collection. Symlinks to the same file and identical mirrors of the same plugin release share an entry that lists their locations. Distinct files with the same skill name stay visible.
+
+Pass any number of `--workspace` flags to include more projects, or `--root` flags to scan specific directories. For example:
+
+```sh
+npm start -- --workspace ~/projects/example --root ~/shared-skills
+```
+
+Use `--no-defaults` to scan only the paths you pass explicitly. Change the port with `--port` or the `PORT` environment variable.
+
+In the browser, press `/` to search, use the source filter to narrow the list, and click **Rescan** after adding or editing skill files. The reader can open relative Markdown links and raster images inside indexed skill directories. Other supporting files are available from their source folder, whose path you can copy in the reader.
+
+Coskill reads skill content and paths from your filesystem. Keep the server on loopback for local use.
+
+Run the library checks with `npm test`.
