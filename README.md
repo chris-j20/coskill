@@ -4,6 +4,14 @@
 
 Coskill is a read-only local library for agent skills and a candidate for Cosuite. It finds `SKILL.md` files, searches their names, descriptions and contents, and opens them in a Markdown reader with an outline and the original file path.
 
+## Screenshots
+
+All screenshots use fictional data.
+
+| Desktop skill reader | Mobile library | Mobile skill reader |
+| --- | --- | --- |
+| <a href="docs/screenshots/coskill-example-skill.png"><img src="docs/screenshots/coskill-example-skill.png" width="540" alt="Coskill desktop library and pilot-readiness skill with a table and outline"></a> | <a href="docs/screenshots/coskill-mobile-library.png"><img src="docs/screenshots/coskill-mobile-library.png" width="170" alt="Coskill mobile library with All personal skills selected and a starred skill"></a> | <a href="docs/screenshots/coskill-mobile-skill.png"><img src="docs/screenshots/coskill-mobile-skill.png" width="170" alt="Coskill mobile preview of the pilot-readiness skill"></a> |
+
 ## Run locally
 
 Requires Node.js 20 or later.
