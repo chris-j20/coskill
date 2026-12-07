@@ -2,7 +2,7 @@
 
 <img src="public/coskill.svg" width="64" height="64" alt="">
 
-Coskill is a read-only local library for agent skills and a candidate for Cosuite. It finds `SKILL.md` files, searches their names, descriptions and contents, and opens them in a Markdown reader with an outline and the original file path.
+Coskill is Cosuite’s read-only local library for agent skills. It finds `SKILL.md` files, searches their names, descriptions and contents, and opens them in a Markdown reader with an outline and the original file path.
 
 ## Screenshots
 
@@ -46,3 +46,14 @@ In the browser, press `/` to search, use the source filter to narrow the list, a
 Coskill reads skill content and paths from your filesystem. Keep the server on loopback for local use.
 
 Run the library checks with `npm test`.
+
+## Cosuite
+
+<img src="docs/cosuite.svg" width="48" height="48" alt="Cosuite icon">
+
+Cosuite is a collection of local tools for working with AI agents.
+
+| App | What it does |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/chris-j20/coside/main/src/favicon.svg" width="20" height="20" alt=""> [Coside](https://github.com/chris-j20/coside) | Find and resume AI chats, read transcripts side by side, and see activity in a calendar. |
+| <img src="https://raw.githubusercontent.com/chris-j20/coop/main/public/coop.svg" width="20" height="20" alt=""> [Coop](https://github.com/chris-j20/coop) | Review messages and commitments, draft replies, and approve agent handoffs from a local inbox. |
