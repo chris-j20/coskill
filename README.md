@@ -55,5 +55,5 @@ Cosuite is a collection of local tools for working with AI agents.
 
 | App | What it does |
 | --- | --- |
-| <img src="https://raw.githubusercontent.com/chris-j20/coside/main/src/favicon.svg" width="20" height="20" alt=""> [Coside](https://github.com/chris-j20/coside) | Find and resume AI chats, read transcripts side by side, and see activity in a calendar. |
-| <img src="https://raw.githubusercontent.com/chris-j20/coop/main/public/coop.svg" width="20" height="20" alt=""> [Coop](https://github.com/chris-j20/coop) | Review messages and commitments, draft replies, and approve agent handoffs from a local inbox. |
+| <img src="https://raw.githubusercontent.com/chris-j20/coside/main/src/favicon.svg" width="24" height="24" alt=""> [Coside](https://github.com/chris-j20/coside) | Find and resume AI chats, read transcripts side by side, and see activity in a calendar. |
+| <img src="https://raw.githubusercontent.com/chris-j20/coop/main/public/coop.svg" width="24" height="24" alt=""> [Coop](https://github.com/chris-j20/coop) | Review messages and commitments, draft replies, and approve agent handoffs from a local inbox. |
