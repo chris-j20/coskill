@@ -7,10 +7,22 @@ const search = byId('search');
 const source = byId('source');
 const reader = byId('reader');
 const markdown = byId('markdown');
+const skillList = byId('skill-list');
+const browseView = byId('browse-skills');
+const starredView = byId('starred-skills');
+const starDocument = byId('star-document');
+const mobileLayout = matchMedia('(max-width: 680px)');
 const kindNames = { personal: 'Personal skills', workspace: 'Project skills', plugin: 'Plugin skills', custom: 'Custom directories' };
+const defaultSource = 'personal';
+const starredKey = 'coskill:starred-skills';
+const starredSkills = new Set();
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const number = new Intl.NumberFormat();
+let matches = [];
 let results = [];
+let totalSkills = 0;
+let sourcesLoaded = false;
+let starredOnly = false;
 let defaultSkill;
 let current;
 let pendingDocument;
@@ -21,6 +33,15 @@ let toastTimer;
 let rawMode = false;
 let sections = new Map();
 let scrollScheduled = false;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(starredKey));
+  if (Array.isArray(saved)) {
+    for (const id of saved) {
+      if (typeof id === 'string') starredSkills.add(id);
+    }
+  }
+} catch {}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -59,13 +80,37 @@ function setStatus(message) {
 }
 
 function setSelectedRow() {
-  for (const link of byId('skill-list').querySelectorAll('a')) {
+  for (const link of skillList.querySelectorAll('a')) {
     if (link.dataset.id === (pendingDocument?.id ?? current?.id)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
 }
 
-function renderRows() {
+function sourceLocation(skill, filter) {
+  return skill.locations.find(item => item.source === filter || item.group === filter || item.kind === filter);
+}
+
+function updateStarButton(button, skill) {
+  const starred = starredSkills.has(skill.id);
+  button.setAttribute('aria-label', `Star ${skill.name}`);
+  button.setAttribute('aria-pressed', String(starred));
+  button.title = starred ? 'Unstar skill' : 'Star skill';
+}
+
+function toggleStar(skill) {
+  if (!starredSkills.delete(skill.id)) starredSkills.add(skill.id);
+  try { localStorage.setItem(starredKey, JSON.stringify([...starredSkills])); } catch {}
+  const focused = skillList.contains(document.activeElement);
+  renderList();
+  if (focused) {
+    const next = skillList.querySelector(`button[data-id="${skill.id}"]`) ?? skillList.querySelector('button') ?? starredView;
+    next.focus();
+  }
+  if (current?.id === skill.id) updateStarButton(starDocument, current);
+  if (starredOnly && !location.hash && current?.id !== defaultSkill?.id) void syncRoute();
+}
+
+function renderRows(filter) {
   const duplicates = new Map();
   for (const skill of results) {
     const key = skill.name + '\0' + skill.locations[0].label;
@@ -73,7 +118,7 @@ function renderRows() {
   }
 
   const rows = results.map(skill => {
-    const li = element('li');
+    const li = element('li', 'skill-item');
     const link = element('a', 'skill-row');
     link.href = href(skill.id);
     link.dataset.id = skill.id;
@@ -81,7 +126,7 @@ function renderRows() {
     const file = element('span', 'skill-icon');
     file.append(icon('file'));
     const info = element('span', 'skill-info');
-    const location = skill.locations.find(item => item.source === source.value || item.group === source.value || item.kind === source.value) ?? skill.locations[0];
+    const location = sourceLocation(skill, filter) ?? skill.locations[0];
     const ambiguous = duplicates.get(skill.name + '\0' + skill.locations[0].label) > 1;
     let label = location.label;
     if (ambiguous && location.kind === 'plugin') {
@@ -90,11 +135,17 @@ function renderRows() {
       else if (version) label += ' · ' + version;
     }
     info.append(element('span', 'skill-name', skill.name), element('span', 'skill-source', label));
-    link.append(file, info, icon('chevron'));
-    li.append(link);
+    const star = element('button', 'button skill-star');
+    star.type = 'button';
+    star.dataset.id = skill.id;
+    star.append(icon('star'));
+    updateStarButton(star, skill);
+    star.addEventListener('click', () => toggleStar(skill));
+    link.append(file, info);
+    li.append(link, star);
     return li;
   });
-  byId('skill-list').replaceChildren(...rows);
+  skillList.replaceChildren(...rows);
   setSelectedRow();
 }
 
@@ -104,7 +155,7 @@ function renderSources(sources, warnings, total) {
   const options = [new Option('All sources', '')];
   for (const [kind, label] of Object.entries(kindNames)) {
     const items = available.filter(item => item.kind === kind);
-    if (!items.length) continue;
+    if (!items.length && kind !== defaultSource) continue;
     const group = element('optgroup');
     group.label = label;
     group.append(new Option('All ' + label.toLowerCase(), kind));
@@ -120,7 +171,7 @@ function renderSources(sources, warnings, total) {
     options.push(group);
   }
   source.replaceChildren(...options);
-  source.value = [...source.options].some(option => option.value === selected) ? selected : '';
+  source.value = [...source.options].some(option => option.value === selected) ? selected : defaultSource;
 
   byId('sources-label').textContent = number.format(sources.length) + (sources.length === 1 ? ' directory' : ' directories');
   byId('sources-intro').textContent = number.format(total) + (total === 1 ? ' skill' : ' skills') + ' across ' + number.format(sources.length) + (sources.length === 1 ? ' directory.' : ' directories.');
@@ -137,22 +188,49 @@ function renderSources(sources, warnings, total) {
   warning.title = warnings.length ? 'Some paths could not be read' : '';
 }
 
+function renderList() {
+  const filter = starredOnly ? '' : source.value;
+  const query = search.value.trim();
+  results = matches.filter(skill => starredOnly ? starredSkills.has(skill.id) : !filter || sourceLocation(skill, filter));
+  defaultSkill = results[0];
+  const count = number.format(results.length);
+  byId('count').textContent = starredOnly ? `${count} starred`
+    : query || filter ? `${count} of ${number.format(totalSkills)}`
+    : count + (results.length === 1 ? ' skill' : ' skills');
+  renderRows(filter);
+  let status = '';
+  if (!results.length) {
+    if (!totalSkills) status = 'No SKILL.md files found. Check your skill directories.';
+    else if (starredOnly) status = query ? 'No starred skills match this search.' : 'Star skills while browsing to find them here.';
+    else if (!query && filter === defaultSource) status = 'No personal skills found. Choose another source to browse more skills.';
+    else status = 'No skills match. Try another search or source.';
+  }
+  setStatus(status);
+}
+
+function setLibraryView(showStarred) {
+  if (starredOnly === showStarred) return;
+  starredOnly = showStarred;
+  browseView.setAttribute('aria-pressed', String(!showStarred));
+  starredView.setAttribute('aria-pressed', String(showStarred));
+  byId('source-filter').hidden = showStarred;
+  renderList();
+  if (!location.hash) void syncRoute();
+}
+
 async function refreshList() {
   const sequence = ++listSequence;
-  const params = new URLSearchParams({ q: search.value, source: source.value });
+  const params = new URLSearchParams({ q: search.value });
   const data = await api('/api/library?' + params);
-  if (sequence !== listSequence) return;
-  results = data.skills;
-  if (!search.value.trim() && !source.value) {
-    defaultSkill = results[0];
+  if (sequence !== listSequence) return false;
+  if (!sourcesLoaded) {
     renderSources(data.sources, data.warnings, data.total);
+    sourcesLoaded = true;
   }
-  byId('count').textContent = search.value.trim() || source.value
-    ? number.format(results.length) + ' of ' + number.format(data.total)
-    : number.format(data.total) + (data.total === 1 ? ' skill' : ' skills');
-  renderRows();
-  setStatus(results.length ? '' : data.total ? 'No skills match. Try another search or source.' : 'No SKILL.md files found. Check your skill directories.');
-  return data;
+  matches = data.skills;
+  totalSkills = data.total;
+  renderList();
+  return true;
 }
 
 function setReaderStatus(title, message = '') {
@@ -264,6 +342,7 @@ function renderDocument(doc) {
   const description = doc.metadata.description || (doc.file === 'SKILL.md' ? doc.description : '');
   byId('description').textContent = description;
   byId('description').hidden = !description;
+  updateStarButton(starDocument, doc);
   byId('raw-content').querySelector('code').textContent = doc.raw;
 
   const location = doc.locations[0];
@@ -331,7 +410,8 @@ async function syncRoute({ focus = false, force = false } = {}) {
   if (route.has('skill')) app.classList.add('reader-open');
   if (!id) {
     pendingDocument = current = null;
-    setReaderStatus('Your skill library is empty', 'Add a skill directory and rescan to start reading.');
+    reader.removeAttribute('aria-busy');
+    setReaderStatus(starredOnly ? 'No starred skills to show' : 'No skills to show');
     return;
   }
   if (!force && current?.id === id && current.file === file) {
@@ -393,25 +473,149 @@ async function copy(text, message) {
   }
 }
 
-function queueSearch(delay = 130) {
+function queueSearch() {
   clearTimeout(debounce);
   ++listSequence;
   debounce = setTimeout(() => {
     refreshList().catch(error => setStatus(error.message));
-  }, delay);
+  }, 130);
 }
+
+function initializeAppearance() {
+  const key = 'coskill:appearance';
+  const root = document.documentElement;
+  const scheme = byId('color-scheme');
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const presets = [...document.querySelectorAll('.tint-swatch[data-tint]')];
+  const customSwatch = byId('custom-tint-swatch');
+  const customTint = byId('custom-tint');
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+  if (['system', 'light', 'dark'].includes(saved?.scheme)) scheme.value = saved.scheme;
+  let tint = /^#[a-f\d]{6}$/i.test(saved?.tint) ? saved.tint.toLowerCase() : presets[0].dataset.tint;
+
+  function applyScheme() {
+    root.dataset.scheme = scheme.value;
+    const dark = scheme.value === 'dark' || (scheme.value === 'system' && systemDark.matches);
+    themeColor.content = dark ? '#202020' : '#fafafa';
+  }
+
+  function applyTint() {
+    root.style.setProperty('--primary-tint', tint);
+    customTint.value = tint;
+    for (const button of presets) button.setAttribute('aria-pressed', String(button.dataset.tint === tint));
+    const isCustom = !presets.some(button => button.dataset.tint === tint);
+    customSwatch.toggleAttribute('data-selected', isCustom);
+    customSwatch.style.setProperty('--swatch', isCustom ? tint : '');
+    const [red, green, blue] = tint.slice(1).match(/../g).map(pair => {
+      const channel = Number.parseInt(pair, 16) / 255;
+      return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+    });
+    const luminance = .2126 * red + .7152 * green + .0722 * blue;
+    customSwatch.style.setProperty('--swatch-ink', isCustom ? (luminance >= .179 ? '#171717' : '#fff') : '');
+  }
+
+  function saveAppearance() {
+    try { localStorage.setItem(key, JSON.stringify({ scheme: scheme.value, tint })); } catch {}
+  }
+
+  function changeTint(value) {
+    tint = value;
+    applyTint();
+    saveAppearance();
+  }
+
+  for (const button of presets) {
+    button.style.setProperty('--swatch', button.dataset.tint);
+    button.style.setProperty('--swatch-ink', '#171717');
+    button.addEventListener('click', () => changeTint(button.dataset.tint));
+  }
+  customTint.addEventListener('input', () => changeTint(customTint.value));
+  scheme.addEventListener('change', () => {
+    applyScheme();
+    saveAppearance();
+  });
+  systemDark.addEventListener('change', applyScheme);
+  applyScheme();
+  applyTint();
+}
+
+initializeAppearance();
+
+const libraryPane = byId('library');
+const divider = byId('library-divider');
+const sidebarWidthKey = 'coskill:sidebar-width';
+const sidebarMin = 192;
+const sidebarMax = () => Math.min(480, Math.floor(app.clientWidth * .44));
+let sidebarWidth;
+let dragStart;
+
+try {
+  const saved = Number(localStorage.getItem(sidebarWidthKey));
+  if (Number.isFinite(saved) && saved > 0) sidebarWidth = saved;
+} catch {}
+
+function applySidebarWidth(width = sidebarWidth) {
+  if (mobileLayout.matches) return sidebarWidth;
+  const max = sidebarMax();
+  const next = Math.round(Math.max(sidebarMin, Math.min(max, width ?? libraryPane.offsetWidth)));
+  if (width !== undefined) app.style.setProperty('--library-width', `${next}px`);
+  divider.setAttribute('aria-valuemin', sidebarMin);
+  divider.setAttribute('aria-valuemax', max);
+  divider.setAttribute('aria-valuenow', next);
+  divider.setAttribute('aria-valuetext', `${next} pixels`);
+  return next;
+}
+
+function saveSidebarWidth() {
+  if (sidebarWidth === undefined) return;
+  try { localStorage.setItem(sidebarWidthKey, String(sidebarWidth)); } catch {}
+}
+
+divider.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  divider.focus({ preventScroll: true });
+  dragStart = { x: event.clientX, width: libraryPane.offsetWidth };
+  divider.setPointerCapture(event.pointerId);
+  app.classList.add('resizing');
+});
+divider.addEventListener('pointermove', event => {
+  if (!divider.hasPointerCapture(event.pointerId)) return;
+  sidebarWidth = applySidebarWidth(dragStart.width + event.clientX - dragStart.x);
+});
+divider.addEventListener('lostpointercapture', () => {
+  app.classList.remove('resizing');
+  saveSidebarWidth();
+});
+divider.addEventListener('keydown', event => {
+  const width = libraryPane.offsetWidth;
+  const widths = { ArrowLeft: width - 16, ArrowRight: width + 16, Home: sidebarMin, End: sidebarMax() };
+  if (!Object.hasOwn(widths, event.key)) return;
+  event.preventDefault();
+  sidebarWidth = applySidebarWidth(widths[event.key]);
+  saveSidebarWidth();
+});
+window.addEventListener('resize', () => applySidebarWidth());
+applySidebarWidth();
 
 search.addEventListener('input', () => queueSearch());
 search.addEventListener('focus', () => {
-  if (matchMedia('(max-width: 680px)').matches) showLibrary();
+  if (mobileLayout.matches) showLibrary();
 });
-source.addEventListener('change', () => queueSearch(0));
+source.addEventListener('change', () => {
+  renderList();
+  if (!location.hash) void syncRoute();
+});
+browseView.addEventListener('click', () => setLibraryView(false));
+starredView.addEventListener('click', () => setLibraryView(true));
+starDocument.addEventListener('click', () => current && toggleStar(current));
 byId('search-form').addEventListener('submit', async event => {
   event.preventDefault();
   clearTimeout(debounce);
   try {
-    await refreshList();
-    if (results[0]) navigate(href(results[0].id), true);
+    if (await refreshList() && results[0]) navigate(href(results[0].id), true);
   } catch (error) {
     setStatus(error.message);
   }
@@ -462,9 +666,7 @@ byId('rescan').addEventListener('click', async () => {
   button.querySelector('span').textContent = 'Scanning…';
   try {
     const refreshed = await api('/api/rescan', { method: 'POST' });
-    const unfiltered = await api('/api/library');
-    defaultSkill = unfiltered.skills[0];
-    renderSources(unfiltered.sources, unfiltered.warnings, unfiltered.total);
+    sourcesLoaded = false;
     await refreshList();
     await syncRoute({ force: true });
     toast(number.format(refreshed.count) + (refreshed.count === 1 ? ' skill indexed.' : ' skills indexed.'));

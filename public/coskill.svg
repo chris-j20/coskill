@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" color="#F9F5F0">
   <rect x="5" y="5" width="118" height="118" rx="28" fill="#0F1113" stroke="#374151" stroke-width="1.3"/>
-  <path fill="#F9F5F0" d="M59 43C50 37 39 34 25 35v47c14-1 25 2 34 8V43Z"/>
-  <path fill="#F97316" d="M69 43c9-6 20-9 34-8v47c-14-1-25 2-34 8V43Z"/>
-  <path fill="none" stroke="#F9F5F0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M25 91c14-1 29 2 39 10 10-8 25-11 39-10"/>
+  <g id="glyph" stroke="none">
+    <path fill="currentColor" d="M60 45c-8-5-17-8-27-8q-3 0-3 3v37q0 3 3 3c11 0 19 2 27 8V45Z"/>
+    <path fill="#F97316" d="M68 45c8-5 17-8 27-8q3 0 3 3v37q0 3-3 3c-11 0-19 2-27 8V45Z"/>
+    <path fill="none" stroke="currentColor" stroke-width="5.75" stroke-linecap="round" stroke-linejoin="round" d="M30 89c12-1 25 2 34 9 9-7 22-10 34-9"/>
+  </g>
 </svg>

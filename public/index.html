@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa">
   <title>Coskill</title>
-  <link rel="icon" href="/coskill.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/coskill-32-v2.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/coskill.svg?v=2" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/coskill-180-v2.png" sizes="180x180">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Coskill home">
-      <img class="brand-mark" src="/coskill.svg" width="32" height="32" alt="">
+      <svg class="brand-mark" viewBox="23 29 82 78" aria-hidden="true"><use href="/coskill.svg?v=2#glyph"></use></svg>
       <span>Coskill</span>
     </a>
     <form class="search" role="search" id="search-form">
@@ -25,19 +27,59 @@
       <button class="button" id="rescan" type="button" title="Rescan skill directories" aria-label="Rescan skill directories">
         <svg aria-hidden="true"><use href="/icons.svg#refresh"></use></svg><span>Rescan</span>
       </button>
+      <button class="button appearance-button" type="button" popovertarget="appearance" aria-label="Appearance settings" title="Appearance settings">
+        <svg aria-hidden="true"><use href="/icons.svg#settings"></use></svg>
+      </button>
+      <div class="appearance-popover" id="appearance" popover role="dialog" aria-labelledby="appearance-title">
+        <h2 id="appearance-title">Appearance</h2>
+        <label class="color-scheme" for="color-scheme">Color scheme</label>
+        <select id="color-scheme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+        <fieldset>
+          <legend>Primary tint</legend>
+          <div class="tint-controls">
+            <button class="tint-swatch" type="button" data-tint="#f97316" aria-label="Orange" title="Orange" aria-pressed="true">
+              <svg aria-hidden="true"><use href="/icons.svg#check"></use></svg>
+            </button>
+            <button class="tint-swatch" type="button" data-tint="#b7d70e" aria-label="Green" title="Green" aria-pressed="false">
+              <svg aria-hidden="true"><use href="/icons.svg#check"></use></svg>
+            </button>
+            <button class="tint-swatch" type="button" data-tint="#ffffff" aria-label="White" title="White" aria-pressed="false">
+              <svg aria-hidden="true"><use href="/icons.svg#check"></use></svg>
+            </button>
+            <label class="tint-swatch" id="custom-tint-swatch" title="Custom primary tint">
+              <input id="custom-tint" type="color" aria-label="Custom primary tint" value="#f97316">
+              <svg class="tint-picker-icon" aria-hidden="true"><use href="/icons.svg#pipette"></use></svg>
+              <svg class="tint-check-icon" aria-hidden="true"><use href="/icons.svg#check"></use></svg>
+            </label>
+          </div>
+        </fieldset>
+      </div>
     </div>
   </header>
 
   <div class="app">
-    <aside class="library" aria-labelledby="library-title">
+    <aside class="library" id="library" aria-labelledby="library-title">
       <div class="library-head">
         <div class="library-title-row">
           <h2 id="library-title">Skill library</h2>
           <span class="count" id="count" aria-live="polite"></span>
         </div>
-        <div class="source-select">
+        <div class="view-mode library-views" role="group" aria-label="Skill library view">
+          <button id="browse-skills" type="button" aria-pressed="true">Browse</button>
+          <button id="starred-skills" type="button" aria-pressed="false">
+            <svg aria-hidden="true"><use href="/icons.svg#star"></use></svg> Starred
+          </button>
+        </div>
+        <div class="source-select" id="source-filter">
           <svg aria-hidden="true"><use href="/icons.svg#folder"></use></svg>
-          <select id="source" aria-label="Filter by source"><option value="">All sources</option></select>
+          <select id="source" aria-label="Filter by source">
+            <option value="">All sources</option>
+            <option value="personal" selected>All personal skills</option>
+          </select>
           <svg class="select-chevron" aria-hidden="true"><use href="/icons.svg#down"></use></svg>
         </div>
       </div>
@@ -54,6 +96,10 @@
       </div>
     </aside>
 
+    <div class="library-divider" id="library-divider" role="separator" tabindex="0"
+      aria-label="Resize skill sidebar" aria-orientation="vertical" aria-controls="library"
+      title="Resize skill sidebar"></div>
+
     <main class="reader" id="reader" aria-label="Skill reader">
       <div class="reader-grid" id="reader-grid" hidden>
         <div class="reader-column">
@@ -65,7 +111,12 @@
           </div>
           <article aria-labelledby="document-title">
             <header class="document-head">
-              <h1 id="document-title" tabindex="-1"></h1>
+              <div class="document-title-row">
+                <h1 id="document-title" tabindex="-1"></h1>
+                <button class="button skill-star" id="star-document" type="button" aria-label="Star skill" aria-pressed="false">
+                  <svg aria-hidden="true"><use href="/icons.svg#star"></use></svg>
+                </button>
+              </div>
               <p class="description" id="description" hidden></p>
               <div class="document-tools">
                 <div class="view-mode" aria-label="View mode">

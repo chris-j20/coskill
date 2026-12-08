@@ -42,6 +42,11 @@ const staticFiles = new Map([
   ['/style.css', ['./public/style.css', 'text/css; charset=utf-8']],
   ['/app.js', ['./public/app.js', 'text/javascript; charset=utf-8']],
   ['/coskill.svg', ['./public/coskill.svg', 'image/svg+xml']],
+  ['/assets/coskill-32-v2.png', ['./public/assets/coskill-32-v2.png', 'image/png']],
+  ['/assets/coskill-180-v2.png', ['./public/assets/coskill-180-v2.png', 'image/png']],
+  ['/coskill-192.png', ['./public/coskill-192.png', 'image/png']],
+  ['/coskill-512.png', ['./public/coskill-512.png', 'image/png']],
+  ['/manifest.webmanifest', ['./public/manifest.webmanifest', 'application/manifest+json']],
   ['/icons.svg', ['./public/icons.svg', 'image/svg+xml']],
   ['/vendor/marked.js', ['./node_modules/marked/lib/marked.esm.js', 'text/javascript; charset=utf-8']],
   ['/vendor/dompurify.js', ['./node_modules/dompurify/dist/purify.es.mjs', 'text/javascript; charset=utf-8']],
@@ -49,7 +54,7 @@ const staticFiles = new Map([
 
 const contentPolicy = [
   "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self'",
-  "connect-src 'self'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'",
+  "connect-src 'self'", "manifest-src 'self'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'",
 ].join('; ');
 
 function send(response, status, content, contentType = 'application/json; charset=utf-8') {
